@@ -23,15 +23,15 @@
  * `CRASH_DUMP` - Dump the game struct when some assertion fails
  * `SHOW_MOVE_AVAILABLITY` - Calculate and show if a move is available from the
  *      hovered tableau/waste pile when you are not holding it.
- * `DEBUG_CURSOR_INFO` - Show cursor debug information
  * `ONE_CARD_PER_STOCK_DRAW` - When drawing from the stock, move one card to the waste instead of three.
+ * `DISABLE_SAVING` - Disable saving
  */
 
 struct KlondikeGame game;
 struct {
         size_t pos; // pos == CURSOR_WASTE_POS: Waste
-        bool holding_cards;
         size_t from_pos; // from_pos == CURSOR_WASTE_POS: Waste
+        bool holding_cards;
 } cursor = {0};
 
 #define CURSOR_WASTE_POS (TABLEAU_PILES)
@@ -66,6 +66,7 @@ int main(void)
         kb_EnableOnLatch();
         kb_ClearOnLatch();
 
+        #ifndef DISABLE_SAVING
         bool loaded_save_data = false;
         if (!kb_IsDown(kb_KeyPrgm)) {
                 FILE *save = fopen("KLONDIKE", "r");
@@ -110,18 +111,25 @@ int main(void)
                         main_errno = 1, main_errline = __LINE__;
                 }
         }
+        bool save_and_quit = false;
+        #else
+        if (!KlondikeGame_init(&game)) {
+                main_errno = 1, main_errline = __LINE__;
+        }
+        #endif
 
         if (!main_errno)
                 KlondikeGame_check_status(&game);
 
         game_start = clock();
         game_secs = (uintmax_t)(game.timer / CLOCKS_PER_SEC);
-        bool save_and_quit = false;
         while (!main_errno && !kb_On) {
+                #ifndef DISABLE_SAVING
                 if (kb_IsDown(kb_KeyZoom)) {
                         save_and_quit = true;
                         break;
                 }
+                #endif
                 main_errline = step();
                 if (main_errline) {
                         main_errno = main_errno ? main_errno : 2;
@@ -135,6 +143,7 @@ int main(void)
                         break;
                 }
         }
+        #ifndef DISABLE_SAVING
         if (save_and_quit && !main_errno) {
                 game.timer += clock() - game_start;
                 FILE *save = fopen("KLONDIKE", "w");
@@ -167,6 +176,7 @@ int main(void)
                         }
                 }
         }
+        #endif
 
         if (main_errno) {
                 error_screen(main_errno, main_errline);

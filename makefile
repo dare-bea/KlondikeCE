@@ -10,7 +10,7 @@ FLAGS += -Wno-fixed-enum-extension -Wno-gnu-conditional-omitted-operand -Wno-gnu
 CFLAGS = -std=gnu17 $(FLAGS)
 CXXFLAGS = -std=gnu++20 $(FLAGS)
 
-HAS_PRINTF = YES
+HAS_PRINTF = NO
 
 PYTHON = python3
 

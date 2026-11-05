@@ -10,8 +10,8 @@
 extern struct KlondikeGame game;
 extern struct {
         size_t pos; // pos == CURSOR_WASTE_POS: Waste
-        bool holding_cards;
         size_t from_pos; // from_pos == CURSOR_WASTE_POS: Waste
+        bool holding_cards;
 } cursor;
 
 #define CURSOR_WASTE_POS (TABLEAU_PILES)
@@ -49,6 +49,7 @@ static const char CARDSUIT_SYMBOLS[CARDSUIT_COUNT + 1] = "\x80\x81\x82\x83";
 #define DIM_GAMEINFO_Y (GFX_LCD_HEIGHT - 8 - 7 * 2 - 3)
 
 
+#pragma region render_card
 __attribute__((nonnull(1)))
 static inline void render_card(struct Card const *card, unsigned x, uint8_t y) {
         fontlib_SetFont(font8x8, 0);
@@ -60,7 +61,7 @@ static inline void render_card(struct Card const *card, unsigned x, uint8_t y) {
 }
 
 int draw(void) {
-        /* CALCULATE TABLEAU LENGTH */
+        #pragma region Tableau Size
         size_t tab_len = 2;
         for (size_t c = 0; c < TABLEAU_PILES; ++c) {
                 size_t len = game.tableau_piles[c].length;
@@ -78,13 +79,13 @@ int draw(void) {
         if (row_off > DIM_TABLE_MAX_DY)
                 row_off = DIM_TABLE_MAX_DY;
 
-        /* SETUP COLORS */
+        #pragma region Colors
         fontlib_SetColors(GAMEPALETTE_WHITE, GAMEPALETTE_BLACK);
         fontlib_SetTransparency(true);
         gfx_SetColor(GAMEPALETTE_WHITE);
         gfx_FillScreen(GAMEPALETTE_GREEN);
 
-        /* CONTROL INFORMATION */
+        #pragma region Controls
         fontlib_SetFont(font4x8, 0);
         fontlib_SetLineSpacing(0, 1);
         fontlib_SetWindow(DIM_CONTROLINFO_X, DIM_CONTROLINFO_Y, GFX_LCD_WIDTH - DIM_CONTROLINFO_X, GFX_LCD_HEIGHT - DIM_CONTROLINFO_Y);
@@ -102,21 +103,26 @@ int draw(void) {
         fontlib_SetWindowFullScreen();
 
         char *CONTROL_TEXT[5][2] = {
-                {"MOVE TO", "FOUNDATION"},
-                {"DRAW 3", "FROM STOCK"},
-                {"QUICK SAVE", "& QUIT"},
-                {NULL, "UNDO MOVE"},
-                {NULL, NULL},
+                [0] = {"MOVE TO",    "FOUNDATION"},
+                [1] = {"DRAW 3",     "FROM STOCK"},
+                [2] = {"QUICK SAVE", "AND QUIT"  },
+                [3] = {NULL, NULL},
+                [4] = {NULL, NULL},
         };
-        if (!game.move_history.length || game.status == KlondikeGameStatus_WIN) {
-                CONTROL_TEXT[3][0] = NULL;
-                CONTROL_TEXT[3][1] = NULL;
-        }
-        CONTROL_TEXT[4][1] = !cursor.holding_cards ? (
-                        cursor.pos == CURSOR_STOCK_POS ? "DRAW CARDS"
-                        : cursor.pos == CURSOR_WASTE_POS ? "GRAB CARD" : "GRAB PILE")
-                : cursor.from_pos == cursor.pos ? "PUT BACK"
-                : cursor.from_pos == CURSOR_WASTE_POS ? "MOVE CARD" : "MOVE PILE";
+        if (game.move_history.length && game.status != KlondikeGameStatus_WIN)
+                CONTROL_TEXT[3][1] = "UNDO MOVE";
+        CONTROL_TEXT[4][1] =
+                cursor.holding_cards ? (
+                        cursor.from_pos == cursor.pos ? "PUT BACK"
+                        : cursor.from_pos < TABLEAU_PILES ? "MOVE PILE"
+                        : cursor.from_pos == CURSOR_WASTE_POS ? "MOVE CARD"
+                        : NULL
+                ) : (
+                        cursor.pos < TABLEAU_PILES ? "GRAB PILE"
+                        : cursor.pos == CURSOR_WASTE_POS ? "GRAB CARD"
+                        : cursor.pos == CURSOR_STOCK_POS ? "DRAW CARDS"
+                        : NULL
+                );
         for (size_t i = 0; i < 5; ++i) {
                 if (!CONTROL_TEXT[i][0] && !CONTROL_TEXT[i][1])
                         continue;
@@ -143,7 +149,7 @@ int draw(void) {
                 }
         }
 
-        /* DRAW BLANK LOCATIONS */
+        #pragma region Empty Spaces
         fontlib_SetFont(font8x8, 0);
 
         // Foundations
@@ -173,7 +179,7 @@ int draw(void) {
                         card_front_width - 2, card_front_height - 2);
         }
 
-        /* DRAW DECK COUNTS */
+        #pragma region Card Count
         fontlib_SetFont(font6x6, 0);
 
         // Waste
@@ -186,10 +192,10 @@ int draw(void) {
         fontlib_DrawUInt(game.stock_remaining, 1);
         fontlib_DrawGlyph('x');
 
-        /* CARDS */
+        #pragma region Cards
         fontlib_SetFont(font8x8, 0);
 
-        // Foundations
+        #pragma region (Foundations)
         for (enum CardSuit suit = 0; suit < CARDSUIT_COUNT; ++suit) {
                 if (game.foundations[suit].has_cards) {
                         render_card(&(struct Card) {
@@ -201,8 +207,14 @@ int draw(void) {
                 }
         }
 
-        // Waste
-        if (cursor.holding_cards && cursor.from_pos == CURSOR_WASTE_POS && cursor.pos <= CURSOR_WASTE_POS) {
+        #pragma region (Waste)
+        if (!cursor.holding_cards || cursor.from_pos != CURSOR_WASTE_POS || cursor.pos > CURSOR_WASTE_POS) {
+                struct Card const *waste_card = Vector_Card_at_const(
+                        &game.stock_waste, game.stock_remaining);
+                if (waste_card) {
+                        render_card(waste_card, DIM_WASTE_X, DIM_WASTE_Y);
+                }
+        } else {
                 struct Card const *waste_card = Vector_Card_at_const(
                         &game.stock_waste,
                         game.stock_remaining + (cursor.pos == CURSOR_WASTE_POS ? 0 : 1));
@@ -214,20 +226,14 @@ int draw(void) {
                                 DIM_WASTE_X,
                                 DIM_WASTE_Y - (cursor.pos == CURSOR_WASTE_POS ? DIM_HOLDCARD_YOFF : 0));
                 }
-        } else {
-                struct Card const *waste_card = Vector_Card_at_const(
-                        &game.stock_waste, game.stock_remaining);
-                if (waste_card) {
-                        render_card(waste_card, DIM_WASTE_X, DIM_WASTE_Y);
-                }
         }
 
-        // Stock
+        #pragma region (Stock)
         if (game.stock_remaining) {
                 gfx_RLETSprite(card_back, DIM_STOCK_X, DIM_STOCK_Y);
         }
 
-        // Tableau
+        #pragma region (Tableau)
         for (size_t c = 0; c < TABLEAU_PILES; ++c) {
                 for (size_t r = 0; r < game.tableau_down[c]; ++r) {
                         gfx_RLETSprite(card_back,
@@ -246,7 +252,7 @@ int draw(void) {
                 }
         }
 
-        // Held cards in tableau
+        #pragma region (Held in Tableau)
         if (cursor.holding_cards && cursor.pos < TABLEAU_PILES) {
                 if (cursor.from_pos < TABLEAU_PILES) {
                         for (size_t r = game.tableau_down[cursor.from_pos]; r < game.tableau_piles[cursor.from_pos].length; ++r) {
@@ -270,7 +276,7 @@ int draw(void) {
                 }
         }
 
-        /* CHECK IF MOVE IS AVAILABLE */
+        #pragma region Movability
         bool move_found = true;
         if (cursor.holding_cards) {
                 if (cursor.pos == cursor.from_pos) {
@@ -314,7 +320,7 @@ int draw(void) {
         }
 #endif
 
-        /* RENDER CURSOR */
+        #pragma region Cursor
         if (cursor.pos < TABLEAU_PILES) {
                 unsigned cursor_x = DIM_TABLE_X + DIM_TABLE_DX * cursor.pos
                         + card_back_width / 2 - cursor_pointer_down_width / 2;
@@ -356,7 +362,7 @@ int draw(void) {
 
         fontlib_SetForegroundColor(GAMEPALETTE_WHITE);
 
-        /* MOVE COUNTER */
+        #pragma region Game Info
         fontlib_SetCursorPosition(DIM_GAMEINFO_X, DIM_GAMEINFO_Y);
         fontlib_SetFont(font6x8, 0);
         fontlib_DrawUInt(game_secs / 60, 1);
@@ -368,7 +374,7 @@ int draw(void) {
         fontlib_DrawUInt(game.undo_count, 1);
         fontlib_DrawString(" Undos  ");
 
-        /* SHOW MESSAGE FOR WINNING OR LOSING */
+        #pragma region Win/Loss
         fontlib_SetFont(font8x8, 0);
         if (game.status == KlondikeGameStatus_WIN) {
                 fontlib_DrawString("GAME WON!");
@@ -377,17 +383,6 @@ int draw(void) {
         } else if (game.status == KlondikeGameStatus_LOCKOUT) {
                 fontlib_DrawString("LOCKOUT!");
         }
-#ifdef DEBUG_CURSOR_INFO
-        else {
-                fontlib_SetFont(font4x8, 0);
-                fontlib_DrawString(" -- [cursor] hold=");
-                fontlib_DrawUInt(cursor.holding_cards, 1);
-                fontlib_DrawString(" pos=");
-                fontlib_DrawUInt(cursor.pos, 1);
-                fontlib_DrawString(" from=");
-                fontlib_DrawUInt(cursor.from_pos, 1);
-        }
-#endif
 
         gfx_SwapDraw();
         return 0;

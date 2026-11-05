@@ -7,8 +7,8 @@
 extern struct KlondikeGame game;
 extern struct {
         size_t pos; // pos == CURSOR_WASTE_POS: Waste
-        bool holding_cards;
         size_t from_pos; // from_pos == CURSOR_WASTE_POS: Waste
+        bool holding_cards;
 } cursor;
 
 #define CURSOR_WASTE_POS (TABLEAU_PILES)
