@@ -1,6 +1,6 @@
 NAME = KLONDIKE
 ICON = icon.png
-DESCRIPTION = "Basic Solitare Implementation on the CE"
+DESCRIPTION = "Play Solitare on the CE  v0.2.2"
 COMPRESSED = YES
 ARCHIVED = NO
 
