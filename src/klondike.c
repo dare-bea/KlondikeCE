@@ -557,12 +557,12 @@ int8_t KlondikeGame_move_wt(struct KlondikeGame *game, size_t to_pile) {
         if (!Vector_Card_remove(&game->stock_waste, game->stock_remaining, &from_card))
                 return -1;
         if (!Vector_Card_push(&game->tableau_piles[to_pile], from_card))
-                return -1;
+                return -2;
         if (!Vector_MoveHistory_push(&game->move_history, (struct MoveHistory){
                 MoveHistoryVariant_MOVE_WT, .move_wt = {to_pile},
                 .stock_remaining = game->stock_remaining,
         }))
-                return -2;
+                return -3;
         ++game->move_count;
         KlondikeGame_check_status(game);
         return 1;

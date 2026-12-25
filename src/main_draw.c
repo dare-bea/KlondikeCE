@@ -1,4 +1,5 @@
 #include "klondike.h"
+#include "main_error.h"
 
 #include <graphx.h>
 #include "gfx/gfx.h"
@@ -60,7 +61,7 @@ static inline void render_card(struct Card const *card, unsigned x, uint8_t y) {
         fontlib_DrawGlyph(CARDSUIT_SYMBOLS[card->suit]);
 }
 
-int draw(void) {
+struct Error draw(void) {
         #pragma region Tableau Size
         size_t tab_len = 2;
         for (size_t c = 0; c < TABLEAU_PILES; ++c) {
@@ -244,7 +245,8 @@ int draw(void) {
                         for (size_t r = game.tableau_down[c]; r < game.tableau_piles[c].length; ++r) {
                                 struct Card const *card = Vector_Card_at_const(
                                         &game.tableau_piles[c], r);
-                                if (!card) return __LINE__;
+                                if (!card)
+                                        return ERROR(Errno_MAIN_DRAW, c * 100 + r);
                                 render_card(card,
                                         DIM_TABLE_X + DIM_TABLE_DX * c,
                                         DIM_TABLE_Y + row_off * r);
@@ -260,7 +262,8 @@ int draw(void) {
                                         : r - game.tableau_down[cursor.from_pos] + game.tableau_piles[cursor.pos].length;
                                 struct Card const *card = Vector_Card_at_const(
                                         &game.tableau_piles[cursor.from_pos], r);
-                                if (!card) return __LINE__;
+                                if (!card)
+                                        return ERROR(Errno_MAIN_DRAW, r);
                                 render_card(card,
                                         DIM_TABLE_X + DIM_TABLE_DX * cursor.pos,
                                         DIM_TABLE_Y + row_off * r_adjusted - DIM_HOLDCARD_YOFF);
@@ -269,7 +272,8 @@ int draw(void) {
                         size_t r = game.tableau_piles[cursor.pos].length;
                         struct Card const *card = Vector_Card_at_const(&game.stock_waste,
                                 game.stock_remaining);
-                        if (!card) return __LINE__;
+                        if (!card)
+                                return ERROR(Errno_MAIN_DRAW, r);
                         render_card(card,
                                 DIM_TABLE_X + DIM_TABLE_DX * cursor.pos,
                                 DIM_TABLE_Y + row_off * r - DIM_HOLDCARD_YOFF);
@@ -385,5 +389,5 @@ int draw(void) {
         }
 
         gfx_SwapDraw();
-        return 0;
+        return NO_ERROR;
 }

@@ -1,4 +1,5 @@
 #include "klondike.h"
+#include "main_error.h"
 
 #include <time.h>
 
@@ -16,7 +17,6 @@ extern struct {
 
 extern uintmax_t game_secs;
 extern clock_t game_start;
-extern int main_errno;
 
 #define INPUT_KEYS_COUNT 8
 enum InputKeyIndex {
@@ -32,7 +32,7 @@ static bool new_keys[INPUT_KEYS_COUNT] = {0};
 #define CURSOR_AUTOREPEAT_RATE 0.125
 #define CURSOR_AUTOREPEAT_DELAY 0.333
 
-int step(void) {
+struct Error step(void) {
         clock_t const now = clock();
         for (enum InputKeyIndex i = 0; i < INPUT_KEYS_COUNT; ++i) {
                 bool pressed = kb_IsDown(INPUT_KEYS[i]);
@@ -61,12 +61,10 @@ int step(void) {
                                 int8_t move_res = KlondikeGame_draw_stock(&game, STOCK_DRAWN_CARDS);
                                 if (move_res > 0) {
                                         // ++move_count;
-                                if (!KlondikeGame_invariants_hold(&game)) {
-                                        main_errno = 4;
-                                        return __LINE__;
-                                }
+                                        if (!KlondikeGame_invariants_hold(&game))
+                                                return ERROR(Errno_GAME_INVARIANTS, move_res);
                                 } else if (move_res < 0) {
-                                        return __LINE__;
+                                        return ERROR(Errno_GAME_ACTION, move_res);
                                 }
                         } else if (cursor.pos == CURSOR_WASTE_POS
                                    ? game.stock_waste.length != game.stock_remaining
@@ -81,24 +79,20 @@ int step(void) {
                                 &game, cursor.from_pos, cursor.pos);
                         if (move_res > 0) {
                                 cursor.holding_cards = false;
-                                if (!KlondikeGame_invariants_hold(&game)) {
-                                        main_errno = 4;
-                                        return __LINE__;
-                                }
+                                if (!KlondikeGame_invariants_hold(&game))
+                                        return ERROR(Errno_GAME_INVARIANTS, move_res);
                         } else if (move_res < 0) {
-                                return __LINE__;
+                                return ERROR(Errno_GAME_ACTION, move_res);
                         }
                 } else if (cursor.from_pos == CURSOR_WASTE_POS && cursor.pos < TABLEAU_PILES) {
                         int8_t move_res = KlondikeGame_move_wt(
                                 &game, cursor.pos);
                         if (move_res > 0) {
                                 cursor.holding_cards = false;
-                                if (!KlondikeGame_invariants_hold(&game)) {
-                                        main_errno = 4;
-                                        return __LINE__;
-                                }
+                                if (!KlondikeGame_invariants_hold(&game))
+                                        return ERROR(Errno_GAME_INVARIANTS, move_res);
                         } else if (move_res < 0) {
-                                return __LINE__;
+                                return ERROR(Errno_GAME_ACTION, move_res);
                         }
                 }
         }
@@ -111,12 +105,10 @@ int step(void) {
                         int8_t move_res = KlondikeGame_move_wf(&game);
                         if (move_res > 0) {
                                 cursor.holding_cards = false;
-                                if (!KlondikeGame_invariants_hold(&game)) {
-                                        main_errno = 4;
-                                        return __LINE__;
-                                }
+                                if (!KlondikeGame_invariants_hold(&game))
+                                        return ERROR(Errno_GAME_INVARIANTS, move_res);
                         } else if (move_res < 0) {
-                                return __LINE__;
+                                return ERROR(Errno_GAME_ACTION, move_res);
                         } else if (!cursor.holding_cards) {
                                 for (size_t c = 0; c < TABLEAU_PILES; ++c) {
                                         if (KlondikeGame_can_move_tf(&game, c)) {
@@ -128,12 +120,10 @@ int step(void) {
                 } else {
                         int8_t move_res = KlondikeGame_move_tf(&game, pos);
                         if (move_res > 0) {
-                                if (!KlondikeGame_invariants_hold(&game)) {
-                                        main_errno = 4;
-                                        return __LINE__;
-                                }
+                                if (!KlondikeGame_invariants_hold(&game))
+                                        return ERROR(Errno_GAME_INVARIANTS, move_res);
                         } else if (move_res < 0) {
-                                return __LINE__;
+                                return ERROR(Errno_GAME_ACTION, move_res);
                         } else if (!cursor.holding_cards) {
                                 bool found_foundation_movable = false;
                                 for (size_t c = 0; c < TABLEAU_PILES; ++c) {
@@ -154,12 +144,10 @@ int step(void) {
                 int8_t move_res = KlondikeGame_draw_stock(&game, STOCK_DRAWN_CARDS);
                 if (move_res > 0) {
                         // ++move_count;
-                        if (!KlondikeGame_invariants_hold(&game)) {
-                                main_errno = 4;
-                                return __LINE__;
-                        }
+                        if (!KlondikeGame_invariants_hold(&game))
+                                return ERROR(Errno_GAME_INVARIANTS, move_res);
                 } else if (move_res < 0) {
-                        return __LINE__;
+                        return ERROR(Errno_GAME_ACTION, move_res);
                 }
         }
         if (new_keys[IKIdx_Left] && !new_keys[IKIdx_Right]) {
@@ -176,13 +164,11 @@ int step(void) {
         if (new_keys[IKIdx_Trace] && game.status != KlondikeGameStatus_WIN) {
                 int8_t move_res = KlondikeGame_undo_move(&game);
                 if (move_res > 0) {
-                        if (!KlondikeGame_invariants_hold(&game)) {
-                                main_errno = 4;
-                                return __LINE__;
-                        }
+                        if (!KlondikeGame_invariants_hold(&game))
+                                return ERROR(Errno_GAME_INVARIANTS, move_res);
                 } else if (move_res < 0) {
-                        return __LINE__;
+                        return ERROR(Errno_GAME_ACTION, move_res);
                 }
         }
-        return 0;
+        return NO_ERROR;
 }

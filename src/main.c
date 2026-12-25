@@ -1,6 +1,8 @@
 #include "klondike.h"
 #include "klondike_serial.h"
 
+#include "main_error.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -40,17 +42,16 @@ struct {
 uintmax_t game_secs = 0;
 clock_t game_start = 0;
 
-int main_errno = 0;
-static int main_errline = 0;
+struct Error main_error = NO_ERROR;
 
 // Implemented in ./main_step.c
-extern int step(void);
+extern struct Error step(void);
 
 // Implemented in ./main_draw.c
-extern int draw(void);
+extern struct Error draw(void);
 
 // Implemented in ./main_error.c
-extern int error_screen(int errno, int errline);
+extern void error_screen(struct Error error);
 
 #pragma region main
 int main(void)
@@ -82,107 +83,119 @@ int main(void)
                         }
                         switch (buf[9]) {
                                 case 0:
+                                        // No save game
                                         break;
                                 case 1:
                                         if (!KlondikeGame_fread(&game, save)) {
-                                                main_errno = 5, main_errline = __LINE__;
+                                                main_error = ERROR(Errno_READING_SAVE, buf[9]);
                                         } else {
                                                 loaded_save_data = true;
                                         }
                                         break;
                                 default:
-                                        main_errno = 7, main_errline = __LINE__;
+                                        main_error = ERROR(Errno_UNKNOWN_SAVE_VERSION, buf[9]);
                                         break;
                         }
-                        if (main_errno) {
+                        if (main_error.errno) {
                                 remove("KLONDIKE");
                         } if (!KlondikeGame_invariants_hold(&game)) {
                                 remove("KLONDIKE");
-                                main_errno = 4, main_errline = __LINE__;
+                                main_error = ERROR(Errno_GAME_INVARIANTS, buf[9]);
                         }
                 open_save_error:;
                         if (fclose(save) == EOF) {
-                                main_errno = main_errno ? main_errno : 6, main_errline = __LINE__;
+                                main_error = ERROR(Errno_CLOSING_SAVE, main_error.errno);
                         }
                 }
         }
-        if (!loaded_save_data && !main_errno) {
+        if (!loaded_save_data && !main_error.errno) {
                 if (!KlondikeGame_init(&game)) {
-                        main_errno = 1, main_errline = __LINE__;
+                        main_error = ERROR(Errno_GAME_INIT, 0);
                 }
         }
         bool save_and_quit = false;
         #else
         if (!KlondikeGame_init(&game)) {
-                main_errno = 1, main_errline = __LINE__;
+                main_error = ERROR(Errno_GAME_INIT)
         }
         #endif
 
-        if (!main_errno)
+        if (!main_error.errno)
                 KlondikeGame_check_status(&game);
 
         game_start = clock();
         game_secs = (uintmax_t)(game.timer / CLOCKS_PER_SEC);
-        while (!main_errno && !kb_On) {
+        while (!main_error.errno && !kb_On) {
                 #ifndef DISABLE_SAVING
                 if (kb_IsDown(kb_KeyZoom)) {
                         save_and_quit = true;
                         break;
                 }
                 #endif
-                main_errline = step();
-                if (main_errline) {
-                        main_errno = main_errno ? main_errno : 2;
-                        if (main_errno == 4)
+                main_error = step();
+                if (main_error.errno) {
+                        if (main_error.errno == 4)
                                 draw();
                         break;
                 }
-                main_errline = draw();
-                if (main_errline) {
-                        main_errno = main_errno ? main_errno : 3;
+                main_error = draw();
+                if (main_error.errno) {
                         break;
                 }
         }
         #ifndef DISABLE_SAVING
-        if (save_and_quit && !main_errno) {
+        if (save_and_quit || main_error.errno) {
                 game.timer += clock() - game_start;
-                FILE *save = fopen("KLONDIKE", "w");
+                struct Error error_before = main_error;
+                main_error = NO_ERROR;
+                FILE *save = error_before.errno
+                        ? fopen("KLONouch", "w")
+                        : fopen("KLONDIKE", "w");
                 if (!save) {
-                        main_errno = 5, main_errline = __LINE__;
+                        main_error = ERROR(Errno_WRITING_SAVE, 0);
                 } else {
                         if (fwrite("KLONDIKE\n\1", sizeof(char), 10, save) != 10) {
-                                main_errno = 5, main_errline = __LINE__;
+                                main_error = ERROR(Errno_WRITING_SAVE, 0);
                                 goto save_and_quit_error;
                         }
                         if (!KlondikeGame_fwrite(&game, save)) {
-                                main_errno = 5, main_errline = __LINE__;
+                                main_error = ERROR(Errno_WRITING_SAVE, 0);
                                 goto save_and_quit_error;
                         }
                 save_and_quit_error:;
                         if (fclose(save) == EOF) {
-                                main_errno = 6, main_errline = main_errline ? main_errline : __LINE__;
+                                main_error = ERROR(Errno_CLOSING_SAVE, main_error.errno);
                         }
                 }
-        } else if (!main_errno) {
+                if (!main_error.errno)
+                        main_error.dumped_save = true;
+                if (error_before.errno) {
+                        bool dumped_save = main_error.dumped_save;
+                        main_error = error_before;
+                        main_error.dumped_save = dumped_save;
+                }
+        } else {
                 FILE *save = fopen("KLONDIKE", "w");
                 if (!save) {
-                        main_errno = 5, main_errline = __LINE__;
+                        main_error = ERROR(Errno_WRITING_SAVE, 0);
                 } else {
                         if (fwrite("KLONDIKE\n\0", sizeof(char), 10, save) != 10) {
-                                main_errno = 5, main_errline = __LINE__;
+                                main_error = ERROR(Errno_WRITING_SAVE, 0);
                         }
                         if (fclose(save) == EOF) {
-                                main_errno = 6, main_errline = __LINE__;
+                                main_error = ERROR(Errno_CLOSING_SAVE, main_error.errno);
                         }
                 }
+                if (!main_error.errno)
+                        main_error.dumped_save = true;
         }
         #endif
 
-        if (main_errno) {
-                error_screen(main_errno, main_errline);
+        if (main_error.errno) {
+                error_screen(main_error);
         }
 
-        if (!main_errno || main_errno > 1) {
+        if (!main_error.errno || main_error.errno > 1) {
                 KlondikeGame_free(&game);
         }
 
@@ -190,5 +203,5 @@ int main(void)
         while (kb_AnyKey()) {
                 // Wait for key to be released
         }
-        return main_errno ? 1 : 0;
+        return main_error.errno;
 }

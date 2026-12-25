@@ -1,3 +1,5 @@
+#include "main_error.h"
+
 #include <graphx.h>
 #include "gfx/gfx.h"
 #include "gamepalette_colors.h"
@@ -26,7 +28,7 @@ static int dump_snprintf(char *__restrict__ buffer, size_t count, size_t *index,
 }
 #endif
 
-void error_screen(int errno, int errline) {
+void error_screen(struct Error err) {
         gfx_FillScreen(GAMEPALETTE_HEART);
         fontlib_SetFont(font8x8, 0);
         fontlib_SetTransparency(true);
@@ -35,10 +37,22 @@ void error_screen(int errno, int errline) {
         fontlib_DrawString("Something bad happened!");
         fontlib_SetCursorPosition(8, 18);
         fontlib_DrawString("Error ");
-        fontlib_DrawInt(errno, 1);
+        fontlib_DrawInt(err.errno, 1);
+        if (err.errno < ERRNO_COUNT && error_strings[err.errno]) {
+                fontlib_DrawGlyph(' ');
+                fontlib_DrawString(error_strings[err.errno]);
+        }
+        fontlib_DrawString(" (");
+        fontlib_DrawInt(err.additional, 1);
+        fontlib_DrawString(")");
         fontlib_SetCursorPosition(8, 28);
+        fontlib_DrawString("File ");
+        fontlib_DrawString(err.file ? err.file : "NULL");
+        fontlib_SetCursorPosition(8, 38);
         fontlib_DrawString("Line ");
-        fontlib_DrawInt(errline, 1);
+        fontlib_DrawInt(err.line, 1);
+        fontlib_SetCursorPosition(8, 58);
+        fontlib_DrawString(err.dumped_save ? "Dump saved to KLONouch" : "Dump failed");
         fontlib_SetFont(font6x8, 0);
         fontlib_SetCursorPosition(8, GFX_LCD_HEIGHT - 8 - 6);
         fontlib_DrawString(
