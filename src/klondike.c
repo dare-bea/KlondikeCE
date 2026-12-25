@@ -670,14 +670,14 @@ static inline bool KlondikeGame_undo_move_wf(struct KlondikeGame *game, struct M
                 return false;
         if (!Vector_Card_insert(&game->stock_waste, last_move.stock_remaining,
                 (struct Card) {
-                        .rank = game->foundations[last_move.move_tf.suit].top_rank,
-                        .suit = last_move.move_tf.suit
+                        .rank = game->foundations[last_move.move_wf.suit].top_rank,
+                        .suit = last_move.move_wf.suit
                 }))
                 return false;
-        if (game->foundations[last_move.move_tf.suit].top_rank == CardRank_ACE) {
-                game->foundations[last_move.move_tf.suit].has_cards = false;
+        if (game->foundations[last_move.move_wf.suit].top_rank == CardRank_ACE) {
+                game->foundations[last_move.move_wf.suit].has_cards = false;
         } else {
-                --game->foundations[last_move.move_tf.suit].top_rank;
+                --game->foundations[last_move.move_wf.suit].top_rank;
         }
         KlondikeGame_check_status(game);
         return true;
