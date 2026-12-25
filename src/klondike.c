@@ -588,7 +588,7 @@ int8_t KlondikeGame_move_tf(struct KlondikeGame *game, size_t from_pile) {
                 return -2;
         ++game->move_count;
         KlondikeGame_check_status(game);
-        return 1;
+        return reveal_card ? 2 : 1;
 }
 
 __attribute__((nonnull(1)))

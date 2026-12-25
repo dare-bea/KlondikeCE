@@ -122,6 +122,8 @@ struct Error step(void) {
                         if (move_res > 0) {
                                 if (!KlondikeGame_invariants_hold(&game))
                                         return ERROR(Errno_GAME_INVARIANTS, move_res);
+                                if (move_res == 2 || !game.tableau_piles[pos].length)  // emptied pile
+                                        cursor.holding_cards = false;
                         } else if (move_res < 0) {
                                 return ERROR(Errno_GAME_ACTION, move_res);
                         } else if (!cursor.holding_cards) {
