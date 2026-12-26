@@ -625,7 +625,6 @@ static inline bool KlondikeGame_undo_move_tt(struct KlondikeGame *game, struct M
                 card_array, last_move.move_tt.card_count))
                 return false;
         game->tableau_piles[last_move.move_tt.to_pile].length -= last_move.move_tt.card_count;
-        KlondikeGame_check_status(game);
         return true;
 }
 
@@ -647,7 +646,6 @@ static inline bool KlondikeGame_undo_move_tf(struct KlondikeGame *game, struct M
         } else {
                 --game->foundations[last_move.move_tf.suit].top_rank;
         }
-        KlondikeGame_check_status(game);
         return true;
 }
 
@@ -660,7 +658,6 @@ static inline bool KlondikeGame_undo_move_wt(struct KlondikeGame *game, struct M
         if (!Vector_Card_insert(&game->stock_waste, last_move.stock_remaining, *card))
                 return false;
         --game->tableau_piles[last_move.move_wt.to_pile].length;
-        KlondikeGame_check_status(game);
         return true;
 }
 
@@ -679,7 +676,6 @@ static inline bool KlondikeGame_undo_move_wf(struct KlondikeGame *game, struct M
         } else {
                 --game->foundations[last_move.move_wf.suit].top_rank;
         }
-        KlondikeGame_check_status(game);
         return true;
 }
 
@@ -715,5 +711,6 @@ int8_t KlondikeGame_undo_move(struct KlondikeGame *game) {
         game->stock_remaining = last_move.stock_remaining;
         --game->move_count;
         ++game->undo_count;
+        KlondikeGame_check_status(game);
         return last_move.variant;
 }
