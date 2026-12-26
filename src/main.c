@@ -98,7 +98,7 @@ int main(void)
                         }
                         if (main_error.errno) {
                                 remove("KLONDIKE");
-                        } if (!KlondikeGame_invariants_hold(&game)) {
+                        } else if (!KlondikeGame_invariants_hold(&game)) {
                                 remove("KLONDIKE");
                                 main_error = ERROR(Errno_GAME_INVARIANTS, buf[9]);
                         }
