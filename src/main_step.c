@@ -165,6 +165,7 @@ struct Error step(void) {
         }
         if (new_keys[IKIdx_Trace] && game.status != KlondikeGameStatus_WIN) {
                 int8_t move_res = KlondikeGame_undo_move(&game);
+                cursor.holding_cards = false;
                 if (move_res > 0) {
                         if (!KlondikeGame_invariants_hold(&game))
                                 return ERROR(Errno_GAME_INVARIANTS, move_res);
