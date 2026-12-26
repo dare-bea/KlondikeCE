@@ -51,6 +51,7 @@ void KlondikeGame_free(struct KlondikeGame *game) {
         Vector_Card_free(&game->start_deck);
         Vector_MoveHistory_free(&game->move_history);
         game->move_count = 0;
+        game->undo_count = 0;
         for (size_t i = 0; i < TABLEAU_PILES; ++i) {
                 game->tableau_down[i] = 0;
                 Vector_Card_free(&game->tableau_piles[i]);
