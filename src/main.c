@@ -116,7 +116,7 @@ int main(void)
         bool save_and_quit = false;
         #else
         if (!KlondikeGame_init(&game)) {
-                main_error = ERROR(Errno_GAME_INIT)
+                main_error = ERROR(Errno_GAME_INIT, 0)
         }
         #endif
 
