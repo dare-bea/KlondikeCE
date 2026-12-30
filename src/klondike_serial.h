@@ -14,4 +14,4 @@ bool Vector_Card_fwrite(Vector_Card const *restrict this, FILE *restrict stream)
 
 bool Vector_MoveHistory_fwrite(Vector_MoveHistory const *restrict this, FILE *restrict stream);
 
-bool KlondikeGame_fwrite(struct KlondikeGame *restrict game, FILE *restrict stream);
+bool KlondikeGame_fwrite(struct KlondikeGame const *restrict game, FILE *restrict stream);

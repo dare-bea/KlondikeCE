@@ -6,6 +6,7 @@ ARCHIVED = NO
 
 FLAGS = -Oz -Wall -Wextra -Wpedantic -Werror -Wno-error=newline-eof
 FLAGS += -Wno-fixed-enum-extension -Wno-gnu-conditional-omitted-operand -Wno-gnu-case-range
+# FLAGS += -Weverything -Wno-missing-variable-declarations -Wno-conversion -Wno-declaration-after-statement -Wno-assign-enum
 
 CFLAGS = -std=gnu17 $(FLAGS)
 CXXFLAGS = -std=gnu++20 $(FLAGS)

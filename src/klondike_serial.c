@@ -1,3 +1,5 @@
+#include "klondike_serial.h"
+
 #include "klondike.h"
 
 #include <stdbool.h>

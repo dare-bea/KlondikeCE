@@ -36,9 +36,6 @@ struct {
         bool holding_cards;
 } cursor = {0};
 
-#define CURSOR_WASTE_POS (TABLEAU_PILES)
-#define CURSOR_STOCK_POS (TABLEAU_PILES + 1)
-
 uintmax_t game_secs = 0;
 clock_t game_start = 0;
 

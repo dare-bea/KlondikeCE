@@ -61,6 +61,9 @@ static inline void render_card(struct Card const *card, unsigned x, uint8_t y) {
         fontlib_DrawGlyph(CARDSUIT_SYMBOLS[card->suit]);
 }
 
+// See main.c
+struct Error draw(void);
+
 struct Error draw(void) {
         #pragma region Tableau Size
         size_t tab_len = 2;

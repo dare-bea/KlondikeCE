@@ -28,6 +28,9 @@ static int dump_snprintf(char *__restrict__ buffer, size_t count, size_t *index,
 }
 #endif
 
+// See main.c
+void error_screen(struct Error err);
+
 void error_screen(struct Error err) {
         gfx_FillScreen(GAMEPALETTE_HEART);
         fontlib_SetFont(font8x8, 0);

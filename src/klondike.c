@@ -63,7 +63,7 @@ void KlondikeGame_free(struct KlondikeGame *game) {
         game->stock_remaining = 0;
 }
 
-bool _KlondikeGame_attempt_init(struct KlondikeGame *game) {
+static inline bool KlondikeGame_attempt_init_(struct KlondikeGame *game) {
         if (!game) return false;
         KlondikeGame_free(game);
         if (!Vector_Card_reserve_exact(&game->start_deck, CARDRANK_COUNT * CARDSUIT_COUNT))
@@ -97,7 +97,7 @@ bool _KlondikeGame_attempt_init(struct KlondikeGame *game) {
         for (size_t i = 0; i < TABLEAU_PILES; ++i) {
                 if (!Vector_Card_reserve_exact(&game->tableau_piles[i], 8))
                         return false;
-                if (0 <= i) for (size_t j = 0;; ++j) {
+                for (size_t j = 0;; ++j) {
                         struct Card tmp;
                         if (!Vector_Card_pop(&game->stock_waste, &tmp))
                                 return false;
@@ -115,14 +115,14 @@ bool _KlondikeGame_attempt_init(struct KlondikeGame *game) {
 }
 
 bool KlondikeGame_init(struct KlondikeGame *game) {
-        if (_KlondikeGame_attempt_init(game))
+        if (KlondikeGame_attempt_init_(game))
                 return true;
         KlondikeGame_free(game);
         return false;
 }
 
 __attribute__((nonnull(1)))
-static inline bool _KlondikeGame_can_move_xt(struct KlondikeGame const *game,
+static inline bool KlondikeGame_can_move_xt_(struct KlondikeGame const *game,
         struct Card const *from_card, size_t to_pile, bool empties_pile) {
         if (TABLEAU_PILES <= to_pile)
                 return false;
@@ -132,7 +132,7 @@ static inline bool _KlondikeGame_can_move_xt(struct KlondikeGame const *game,
 }
 
 __attribute__((nonnull(1)))
-static inline bool _KlondikeGame_can_move_xf(struct KlondikeGame const *game, struct Card const *from_card) {
+static inline bool KlondikeGame_can_move_xf_(struct KlondikeGame const *game, struct Card const *from_card) {
         return matches_f(from_card, game->foundations[from_card->suit].has_cards,
                 game->foundations[from_card->suit].top_rank);
 }
@@ -292,7 +292,7 @@ bool KlondikeGame_is_lost(struct KlondikeGame const *game) {
                 dbg_printf("bot=%c%c | ", "A23456789TJQK"[bot->rank], "shcd"[bot->suit]);
                 for (size_t t2 = 0; t2 < TABLEAU_PILES; ++t2) {
                         dbg_printf(".");
-                        if (_KlondikeGame_can_move_xt(game, bot, t2,
+                        if (KlondikeGame_can_move_xt_(game, bot, t2,
                                     game->tableau_down[t])) {
                                 dbg_printf("\nFALSE (TT)\n");
                                 return false;
@@ -319,7 +319,7 @@ bool KlondikeGame_is_lost(struct KlondikeGame const *game) {
                         || !(card_uses[top->rank + 1][top->suit]
                              & (CardUses_TABLEAU_TOP | CardUses_STOCKWASTE_AVAILABLE))))
                         continue;
-                if (_KlondikeGame_can_move_xf(game, top)) {
+                if (KlondikeGame_can_move_xf_(game, top)) {
                         dbg_printf("FALSE (TF)\n");
                         return false;
                 }
@@ -337,7 +337,7 @@ bool KlondikeGame_is_lost(struct KlondikeGame const *game) {
                 dbg_printf("%c%c\n", "A23456789TJQK"[w1_card->rank], "shcd"[w1_card->suit]);
                 size_t w2_start = w1 % (game->stock_waste.length - 1);
                 for (size_t t1 = 0; t1 < TABLEAU_PILES; ++t1) {
-                        if (!_KlondikeGame_can_move_xt(game, w1_card, t1, false))
+                        if (!KlondikeGame_can_move_xt_(game, w1_card, t1, false))
                                 continue;
                         dbg_printf("  WT %zu | T ", t1);
                         for (size_t t2 = 0; t2 < TABLEAU_PILES; ++t2) {
@@ -366,13 +366,13 @@ bool KlondikeGame_is_lost(struct KlondikeGame const *game) {
                                         dbg_printf(".");
                                         if (t1 == t2
                                             ? matches_t(w2_card, w1_card, false)
-                                            : _KlondikeGame_can_move_xt(game, w2_card, t2, false)) {
+                                            : KlondikeGame_can_move_xt_(game, w2_card, t2, false)) {
                                                 dbg_printf("]\nFALSE (WT:WT)\n");
                                                 return false;
                                         }
                                 }
                                 dbg_printf("f]");
-                                if (_KlondikeGame_can_move_xf(game, w2_card)) {
+                                if (KlondikeGame_can_move_xf_(game, w2_card)) {
                                         dbg_printf("\nFALSE (WT:WF)\n");
                                         return false;
                                 }
@@ -384,7 +384,7 @@ bool KlondikeGame_is_lost(struct KlondikeGame const *game) {
                         dbg_printf("\n");
                 }
                 dbg_printf("  WF | T ");
-                if (_KlondikeGame_can_move_xf(game, w1_card)) {
+                if (KlondikeGame_can_move_xf_(game, w1_card)) {
                         for (size_t t2 = 0; t2 < TABLEAU_PILES; ++t2) {
                                 dbg_printf(".");
                                 struct Card const *t2_card = Vector_Card_last_const(&game->tableau_piles[t2]);
@@ -407,7 +407,7 @@ bool KlondikeGame_is_lost(struct KlondikeGame const *game) {
                                 dbg_printf("%c%c:", "A23456789TJQK"[w2_card->rank], "shcd"[w2_card->suit]);
                                 for (size_t t2 = 0; t2 < TABLEAU_PILES; ++t2) {
                                         dbg_printf(".");
-                                        if (_KlondikeGame_can_move_xt(game, w2_card, t2, false)) {
+                                        if (KlondikeGame_can_move_xt_(game, w2_card, t2, false)) {
                                                 dbg_printf("]\nFALSE (WF:WT)\n");
                                                 return false;
                                         }
@@ -415,7 +415,7 @@ bool KlondikeGame_is_lost(struct KlondikeGame const *game) {
                                 dbg_printf("f]");
                                 if (w2_card->suit == w1_card->suit
                                     ? matches_f(w2_card, true, w1_card->rank)
-                                    : _KlondikeGame_can_move_xf(game, w2_card)) {
+                                    : KlondikeGame_can_move_xf_(game, w2_card)) {
                                         dbg_printf("\nFALSE (WF:WF)\n");
                                         return false;
                                 }
@@ -444,7 +444,7 @@ bool KlondikeGame_can_make_move(struct KlondikeGame const *game) {
                         return true;
                 if (game->stock_waste.length) { // prevent divide by zero
                         for (size_t w = waste_start;;) {
-                                if (_KlondikeGame_can_move_xt(game,
+                                if (KlondikeGame_can_move_xt_(game,
                                 Vector_Card_at_const(&game->stock_waste, w),
                                 ta, false))
                                         return true;
@@ -460,7 +460,7 @@ bool KlondikeGame_can_make_move(struct KlondikeGame const *game) {
         }
         if (game->stock_waste.length) {
                 for (size_t w = waste_start;;) {
-                        if (_KlondikeGame_can_move_xf(game,
+                        if (KlondikeGame_can_move_xf_(game,
                         Vector_Card_at_const(&game->stock_waste, w)))
                                 return true;
                         w = (w + STOCK_DRAWN_CARDS) % game->stock_waste.length;
@@ -485,7 +485,7 @@ bool KlondikeGame_can_move_tt(struct KlondikeGame const *game, size_t from_pile,
         assert(KlondikeGame_invariants_hold(game));
         struct Card const *from_card = Vector_Card_at_const(&game->tableau_piles[from_pile],
                 game->tableau_down[from_pile]);
-        return _KlondikeGame_can_move_xt(game, from_card, to_pile, !game->tableau_down[from_pile]);
+        return KlondikeGame_can_move_xt_(game, from_card, to_pile, !game->tableau_down[from_pile]);
 }
 
 __attribute__((nonnull(1)))
@@ -495,7 +495,7 @@ bool KlondikeGame_can_move_wt(struct KlondikeGame const *game, size_t to_pile) {
         assert(KlondikeGame_invariants_hold(game));
         struct Card const *from_card = Vector_Card_at_const(&game->stock_waste,
                 game->stock_remaining);
-        return _KlondikeGame_can_move_xt(game, from_card, to_pile, false);
+        return KlondikeGame_can_move_xt_(game, from_card, to_pile, false);
 }
 
 __attribute__((nonnull(1)))
@@ -504,7 +504,7 @@ bool KlondikeGame_can_move_tf(struct KlondikeGame const *game, size_t from_pile)
                 return false;
         assert(KlondikeGame_invariants_hold(game));
         struct Card const *from_card = Vector_Card_last_const(&game->tableau_piles[from_pile]);
-        return _KlondikeGame_can_move_xf(game, from_card);
+        return KlondikeGame_can_move_xf_(game, from_card);
 }
 
 __attribute__((nonnull(1)))
@@ -512,7 +512,7 @@ bool KlondikeGame_can_move_wf(struct KlondikeGame const *game) {
         assert(KlondikeGame_invariants_hold(game));
         struct Card const *from_card = Vector_Card_at_const(&game->stock_waste,
                 game->stock_remaining);
-        return _KlondikeGame_can_move_xf(game, from_card);
+        return KlondikeGame_can_move_xf_(game, from_card);
 }
 
 __attribute__((nonnull(1)))
@@ -707,7 +707,6 @@ int8_t KlondikeGame_undo_move(struct KlondikeGame *game) {
                                 return -1;
                         break;
                 }
-                default: return -1;
         }
         game->stock_remaining = last_move.stock_remaining;
         --game->move_count;

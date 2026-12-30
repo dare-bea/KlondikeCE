@@ -32,6 +32,9 @@ static bool new_keys[INPUT_KEYS_COUNT] = {0};
 #define CURSOR_AUTOREPEAT_RATE 0.125
 #define CURSOR_AUTOREPEAT_DELAY 0.333
 
+// See main.c
+struct Error step(void);
+
 struct Error step(void) {
         clock_t const now = clock();
         for (enum InputKeyIndex i = 0; i < INPUT_KEYS_COUNT; ++i) {
